@@ -1,0 +1,55 @@
+---
+title: "Model Summary and Outliers"
+format: html
+editor: visual
+---
+
+```{r}
+# Tabella riassuntiva dei modelli
+tab_models <- tibble(
+  Model = c("Full (model)", "Null", "Model with load", "Model with load & monotony"),
+  LogLikelihood = c(as.numeric(ll_full), as.numeric(ll_null), as.numeric(ll_model2), as.numeric(ll_model3)),
+  df = c(attr(ll_full, "df"), attr(ll_null, "df"), attr(ll_model2, "df"), attr(ll_model3, "df")),
+  AIC = c(AIC(model), AIC(model_null), AIC(model_2), AIC(model_3)),
+  BIC = c(BIC(model), BIC(model_null), BIC(model_2), BIC(model_3))
+)
+
+tab_models %>%
+  knitr::kable(col.names = c("Model","LogLik","df","AIC","BIC")) %>%
+  kableExtra::kable_styling(full_width = FALSE)
+```
+
+```{r}
+# Outliers (IQR method) e visualizzazione rapida
+library(dplyr)
+library(purrr)
+library(tidyr)
+numeric_cols <- final_data %>% select(where(is.numeric)) %>% names()
+
+out_counts <- map_df(numeric_cols, function(nm){
+  vec <- final_data[[nm]]
+  q1 <- quantile(vec, 0.25, na.rm = TRUE)
+  q3 <- quantile(vec, 0.75, na.rm = TRUE)
+  iqr <- q3 - q1
+  lo <- q1 - 1.5 * iqr
+  hi <- q3 + 1.5 * iqr
+  tibble(variable = nm, lower = lo, upper = hi, n_outliers = sum(vec < lo | vec > hi, na.rm = TRUE))
+})
+
+out_counts <- out_counts %>% arrange(desc(n_outliers))
+out_counts %>%
+  knitr::kable(col.names = c("Variable","Lower bound","Upper bound","Outliers"), digits = 2) %>%
+  kableExtra::kable_styling(full_width = FALSE)
+
+top6 <- out_counts %>% slice_max(n_outliers, n = 6) %>% pull(variable)
+if (length(top6) > 0) {
+  num_long <- final_data %>% pivot_longer(cols = all_of(top6), names_to = "variable", values_to = "value")
+  print(
+    ggplot(num_long, aes(x = variable, y = value)) +
+      geom_boxplot() +
+      coord_flip() +
+      theme_minimal() +
+      labs(title = "Outliers per variable (top 6)")
+  )
+}
+```

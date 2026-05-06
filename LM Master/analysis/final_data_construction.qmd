@@ -1,0 +1,441 @@
+---
+title: "Team A analysis"
+format: html
+editor: visual
+---
+
+```{r}
+library(tidyverse)
+library(purrr)
+library(readr)
+library(ggplot2)
+library(ggfortify)
+library(slider)
+```
+
+```{r}
+acwr <- read_csv("/Users/angelocapasso/Desktop/LM Master/data/processed/subjective/training-load/acwr.csv")
+monotony <- read_csv("/Users/angelocapasso/Desktop/LM Master/data/processed/subjective/training-load/monotony.csv")
+strain <- read_csv("/Users/angelocapasso/Desktop/LM Master/data/processed/subjective/training-load/strain.csv")
+readiness <- read_csv("/Users/angelocapasso/Desktop/LM Master/data/processed/subjective/wellness/readiness.csv")
+sleep_quality <- read_csv("/Users/angelocapasso/Desktop/LM Master/data/processed/subjective/wellness/sleep_quality.csv")
+fatigue <- read_csv("/Users/angelocapasso/Desktop/LM Master/data/processed/subjective/wellness/fatigue.csv")
+stress <- read_csv("/Users/angelocapasso/Desktop/LM Master/data/processed/subjective/wellness/stress.csv")
+injury = read_csv("/Users/angelocapasso/Desktop/LM Master/data/processed/subjective/injury/injury.csv")
+```
+
+```{r}
+readiness_long <- readiness  %>%
+  pivot_longer(
+    cols = -`Readiness Data`,          
+    names_to = "player",   
+    values_to = "readiness"     
+  ) |> 
+  mutate(date = as.Date(`Readiness Data`, format = "%d.%m.%Y")) |> 
+  select(- `Readiness Data`)
+
+monotony_long <- monotony %>%
+  pivot_longer(
+    cols = -Date,          
+    names_to = "player",   
+    values_to = "monotony"     
+  ) |> 
+  mutate(date = as.Date(Date, format = "%d.%m.%Y")) |> 
+  select(-Date)
+
+sleepq_long <- sleep_quality %>%
+  pivot_longer(
+    cols = - `SleepQuality Data`,          
+    names_to = "player",   
+    values_to = "sleep_quality"     
+  ) |> 
+  mutate(date = as.Date(`SleepQuality Data`, format = "%d.%m.%Y")) |> 
+  select(- `SleepQuality Data`)
+
+acwr_long <- acwr %>%
+  pivot_longer(
+    cols = -Date,          
+    names_to = "player",   
+    values_to = "acwr"     
+  ) |> 
+  mutate(date = as.Date(Date, format = "%d.%m.%Y")) |> 
+  select(-Date)
+
+strain_long <- strain %>%
+  pivot_longer(
+    cols = -Date,          
+    names_to = "player",   
+    values_to = "strain"     
+  ) |> 
+  mutate(date = as.Date(Date, format = "%d.%m.%Y"))|> 
+  select(-Date)
+
+fatigue_long <- fatigue %>%
+  pivot_longer(
+    cols = - `Fatigue Data`,          
+    names_to = "player",   
+    values_to = "fatigue"     
+  ) |> 
+  mutate(date = as.Date(`Fatigue Data`, format = "%d.%m.%Y"))|> 
+  select(-`Fatigue Data`)
+
+stress_long <- stress %>%
+  pivot_longer(
+    cols = - Date,          
+    names_to = "player",   
+    values_to = "stress"     
+  ) |> 
+  mutate(date = as.Date(Date, format = "%d.%m.%Y"))|> 
+  select(- Date)
+```
+
+```{r}
+acwr <- read_csv("subjective/training-load/acwr.csv")
+monotony <- read_csv("subjective/training-load/monotony.csv")
+strain <- read_csv("subjective/training-load/strain.csv")
+readiness <- read_csv("subjective/wellness/readiness.csv")
+sleep_quality <- read_csv("subjective/wellness/sleep_quality.csv")
+fatigue <- read_csv("subjective/wellness/fatigue.csv")
+stress <- read_csv("subjective/wellness/stress.csv")
+```
+
+```{r}
+readiness_long <- readiness  %>%
+  pivot_longer(
+    cols = -`Readiness Data`,          
+    names_to = "player",   
+    values_to = "readiness"     
+  ) |> 
+  mutate(date = as.Date(`Readiness Data`, format = "%d.%m.%Y")) |> 
+  select(- `Readiness Data`)
+
+monotony_long <- monotony %>%
+  pivot_longer(
+    cols = -Date,          
+    names_to = "player",   
+    values_to = "monotony"     
+  ) |> 
+  mutate(date = as.Date(Date, format = "%d.%m.%Y")) |> 
+  select(-Date)
+
+sleepq_long <- sleep_quality %>%
+  pivot_longer(
+    cols = - `SleepQuality Data`,          
+    names_to = "player",   
+    values_to = "sleep_quality"     
+  ) |> 
+  mutate(date = as.Date(`SleepQuality Data`, format = "%d.%m.%Y")) |> 
+  select(- `SleepQuality Data`)
+
+acwr_long <- acwr %>%
+  pivot_longer(
+    cols = -Date,          
+    names_to = "player",   
+    values_to = "acwr"     
+  ) |> 
+  mutate(date = as.Date(Date, format = "%d.%m.%Y")) |> 
+  select(-Date)
+
+strain_long <- strain %>%
+  pivot_longer(
+    cols = -Date,          
+    names_to = "player",   
+    values_to = "strain"     
+  ) |> 
+  mutate(date = as.Date(Date, format = "%d.%m.%Y"))|> 
+  select(-Date)
+
+fatigue_long <- fatigue %>%
+  pivot_longer(
+    cols = - `Fatigue Data`,          
+    names_to = "player",   
+    values_to = "fatigue"     
+  ) |> 
+  mutate(date = as.Date(`Fatigue Data`, format = "%d.%m.%Y"))|> 
+  select(-`Fatigue Data`)
+
+stress_long <- stress %>%
+  pivot_longer(
+    cols = - Date,          
+    names_to = "player",   
+    values_to = "stress"     
+  ) |> 
+  mutate(date = as.Date(Date, format = "%d.%m.%Y"))|> 
+  select(- Date)
+```
+
+```{r}
+data_2021 = obj %>%
+  left_join(strain_long, by = c("date", "player")) |> 
+  left_join(acwr_long, by = c("date", "player")) |> 
+  left_join(readiness_long, by = c("date", "player")) |> 
+  left_join(monotony_long, by = c("date", "player")) |> 
+  left_join(sleepq_long, by = c("date", "player")) |> 
+  left_join(fatigue_long, by = c("date", "player")) |> 
+  left_join(stress_long, by = c("date", "player"))
+```
+
+```{r}
+data_2021_b = obj_2021_b %>%
+  left_join(strain_long, by = c("date", "player")) |> 
+  left_join(acwr_long, by = c("date", "player")) |> 
+  left_join(readiness_long, by = c("date", "player")) |> 
+  left_join(monotony_long, by = c("date", "player")) |> 
+  left_join(sleepq_long, by = c("date", "player")) |> 
+  left_join(fatigue_long, by = c("date", "player")) |> 
+  left_join(stress_long, by = c("date", "player"))
+```
+
+```{r}
+data_2020 = obj_2020 %>%
+  left_join(strain_long, by = c("date", "player")) |> 
+  left_join(acwr_long, by = c("date", "player")) |> 
+  left_join(readiness_long, by = c("date", "player")) |> 
+  left_join(monotony_long, by = c("date", "player")) |> 
+  left_join(sleepq_long, by = c("date", "player")) |> 
+  left_join(fatigue_long, by = c("date", "player")) |> 
+  left_join(stress_long, by = c("date", "player"))
+```
+
+```{r}
+data_2020_b = obj_2020_b %>%
+  left_join(strain_long, by = c("date", "player")) |> 
+  left_join(acwr_long, by = c("date", "player")) |> 
+  left_join(readiness_long, by = c("date", "player")) |> 
+  left_join(monotony_long, by = c("date", "player")) |> 
+  left_join(sleepq_long, by = c("date", "player")) |> 
+  left_join(fatigue_long, by = c("date", "player")) |> 
+  left_join(stress_long, by = c("date", "player"))
+```
+
+```{r}
+visualize(
+  data_2021, 
+  xvar = "readiness", 
+  type = "dist", 
+  fillcol = "red4", 
+  alpha = 0.55, 
+  theme = "theme_minimal", 
+  custom = FALSE
+)
+```
+
+```{r}
+result <- pivotr(
+  data_2021, 
+  cvars = "fatigue", 
+  nvar = "readiness", 
+  nr = Inf
+)
+# summary(result)
+dtab(result, format = "color_bar", caption = "") %>% render()
+pivot_fatigue_readiness <- result$tab
+register("pivot_fatigue_readiness")
+```
+
+```{r}
+result <- pivotr(
+  data_2021, 
+  cvars = "stress", 
+  nvar = "readiness", 
+  nr = Inf
+)
+# summary(result)
+dtab(result, format = "color_bar", caption = "") %>% render()
+pivot_stress_readiness <- result$tab
+register("pivot_stress_readiness")
+```
+
+```{r}
+result <- pivotr(
+  data_2021, 
+  cvars = "sleep_quality", 
+  nvar = "readiness", 
+  nr = Inf
+)
+# summary(result)
+dtab(result, format = "color_bar", caption = "") %>% render()
+pivot_sleepq_readiness <- result$tab
+register("pivot_sleepq_readiness")
+```
+
+```{r}
+result <- pivotr(
+  data_2021, 
+  cvars = "readiness", 
+  nvar = "playerload", 
+  nr = Inf
+)
+# summary(result)
+dtab(result, format = "color_bar", caption = "") %>% render()
+pivot_playerload_readiness <- result$tab
+register("pivot_playerload_readiness")
+```
+
+```{r}
+TeamA_2021_clean <- data_2021 |>
+  filter(
+    !is.na(player),
+    str_detect(player, "TeamA")
+  ) |>
+  mutate(
+    team = str_extract(player, "Team[A-Z]"),
+    player_id = paste0("Player_", as.numeric(factor(player)), "A")
+  )
+
+player_map <- TeamA_2021_clean |>
+  distinct(player, player_id, team)
+
+TeamA_2021_clean <- TeamA_2021_clean |>
+  select(-player)
+```
+
+```{r}
+player_map_2020 <- bind_rows(data_2020, data_2021) |>
+  filter(!is.na(player), str_detect(player, "TeamA")) |>
+  distinct(player) |>
+  mutate(
+    team = str_extract(player, "Team[A-Z]"),
+    player_id = paste0("Player_", row_number(), "A")
+  )
+
+TeamA_2020_clean <- data_2020 |>
+  filter(!is.na(player), str_detect(player, "TeamA")) |>
+  left_join(player_map, by = "player") |>
+  select(-player)
+```
+
+```{r}
+TeamB_2021_clean <- data_2021_b |>
+  filter(
+    !is.na(player),
+    str_detect(player, "TeamB")
+  ) |>
+  mutate(
+    team = str_extract(player, "Team[A-Z]"),
+    player_id = paste0("Player_", as.numeric(factor(player)), "B")
+  )
+
+player_map_b <- TeamB_2021_clean |>
+  distinct(player, player_id, team)
+
+TeamB_2021_clean <- TeamB_2021_clean |>
+  select(-player)
+```
+
+```{r}
+player_map_2020_b <- bind_rows(data_2020_b, data_2021_b) |>
+  filter(!is.na(player), str_detect(player, "TeamB")) |>
+  distinct(player) |>
+  mutate(
+    team = str_extract(player, "Team[A-Z]"),
+    player_id = paste0("Player_", row_number(), "B")
+  )
+
+TeamB_2020_clean <- data_2020_b |>
+  filter(!is.na(player), str_detect(player, "TeamB")) |>
+  left_join(player_map_2020_b, by = "player") |>
+  select(-player)
+```
+
+```{r}
+total_mapping <- bind_rows(
+  player_map_2020,
+  player_map_2020_b,
+  player_map,
+  player_map_b
+) |>
+  distinct(player, .keep_all = TRUE)
+```
+
+```{r}
+library(jsonlite)
+
+injury_clean <- injury |>
+  filter(!is.na(player_name), str_detect(player_name, "TeamA")) |>
+  mutate(
+    Date = as.Date(as.character(timestamp), format = "%d.%m.%Y"),
+    
+    parsed = lapply(type, function(x) {
+      tryCatch(fromJSON(x), error = function(e) NA)
+    })
+  ) |>
+  unnest_longer(parsed) |>
+  mutate(
+    body_part = names(parsed),
+    injury_type = as.character(parsed)
+  ) |>
+  select(player_name, Date, body_part, injury_type)
+
+injury_clean = injury_clean |> 
+  mutate(player = player_name) |> 
+  filter(!is.na(player_name)) |>
+  left_join(total_mapping, by = "player") |>
+  select(- c(player, player_name))
+
+
+```
+
+```{r}
+final_data = bind_rows(list(TeamA_2020_clean, TeamB_2020_clean, TeamA_2021_clean, TeamB_2021_clean ))
+```
+
+```{r}
+# aggrega infortuni a livello player-day
+injury_daily <- injury_clean |>
+  mutate(date = Date) |> 
+  group_by(player_id, date) |>
+  summarise(
+    injury = 1,
+    any_major = any(injury_type == "major"),
+    n_injuries = n(),
+    .groups = "drop"
+  )
+
+# join con dataset finale
+final_data <- final_data |>
+  left_join(injury_daily, by = c("player_id", "date")) |>
+  mutate(
+    injury = ifelse(is.na(injury), 0, injury),
+    any_major = ifelse(is.na(any_major), FALSE, any_major),
+    n_injuries = ifelse(is.na(n_injuries), 0, n_injuries)
+  )
+```
+
+```{r}
+df <- final_data %>%
+  arrange(player_id, date) %>%
+  group_by(player_id) %>%
+  mutate(
+    t = as.numeric(date - min(date)) + 1
+  )
+```
+
+```{r}
+df <- df %>%
+  mutate(
+    readiness_28 = slide_dbl(readiness, mean, .before = 27, .complete = FALSE),
+    fatigue_28   = slide_dbl(fatigue, mean, .before = 27, .complete = FALSE),
+    stress_28    = slide_dbl(stress, mean, .before = 27, .complete = FALSE),
+    sleep_28     = slide_dbl(sleep_quality, mean, .before = 27, .complete = FALSE),
+
+    acwr_28      = slide_dbl(acwr, mean, .before = 27, .complete = FALSE),
+    strain_28    = slide_dbl(strain, mean, .before = 27, .complete = FALSE),
+    monotony_28  = slide_dbl(monotony, mean, .before = 27, .complete = FALSE)
+  )
+```
+
+```{r}
+df <- df %>%
+  mutate(
+    start = t - 1,
+    stop  = t,
+    event = injury
+  )
+```
+
+```{r}
+surv_df <- df %>%
+  filter(!is.na(readiness_28) | injury == 1) %>%
+  ungroup()
+```

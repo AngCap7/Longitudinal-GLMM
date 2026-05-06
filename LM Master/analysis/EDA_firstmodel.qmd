@@ -1,0 +1,403 @@
+---
+title: "EDA and GLMM"
+author: "Angelo Capasso"
+format: html
+editor: visual
+---
+
+```{r}
+library(tidyverse)
+library(purrr)
+library(readr)
+library(ggplot2)
+library(ggfortify)
+library(DataExplorer)
+library(kableExtra)
+library(ordinal)
+library(survminer)
+library(survival)
+```
+
+```{r}
+plot_intro(final_data)
+```
+
+```{r}
+missing_data = plot_missing(final_data)
+```
+
+```{r}
+plot_histogram(final_data, ggtheme = theme_minimal(ink = "#1f77b4", paper = "white", accent = "red"), parallel = TRUE)
+```
+
+```{r}
+data_cleaned = update_columns(final_data, c("fatigue", "sleep_quality", "stress"), as.factor)
+data_cleaned <- data_cleaned |>
+  dplyr::filter(!is.na(player_id))
+```
+
+```{r}
+plot_bar(data_cleaned, ggtheme = theme_minimal(ink = "#1f77b4"), by = "team")
+```
+
+```{r, warning=FALSE}
+plot_boxplot(data_cleaned, by = "team", ggtheme = theme_minimal(ink = "#1f77b4"))
+plot_boxplot(data_cleaned[,c("readiness", "fatigue")], by = "fatigue", ggtheme = theme_minimal(ink = "#1f77b4"))
+plot_boxplot(data_cleaned[,c("readiness", "stress")], by = "stress", ggtheme = theme_minimal(ink = "#1f77b4"))
+plot_boxplot(data_cleaned[,c("readiness", "sleep_quality")], by = "sleep_quality", ggtheme = theme_minimal(ink = "#1f77b4"))
+```
+
+```{r}
+plot_intro(final_data)
+```
+
+```{r}
+missing_data = plot_missing(final_data)
+```
+
+```{r}
+plot_histogram(final_data, ggtheme = theme_minimal(ink = "#1f77b4", paper = "white", accent = "red"), parallel = TRUE)
+```
+
+```{r}
+data_cleaned = update_columns(final_data, c("fatigue", "sleep_quality", "stress"), as.factor)
+
+data_cleaned <- data_cleaned |>
+  dplyr::filter(!is.na(player_id))
+```
+
+```{r}
+plot_bar(data_cleaned, ggtheme = theme_minimal(ink = "#1f77b4"), by = "team")
+```
+
+```{r, warning=FALSE}
+plot_boxplot(data_cleaned, by = "team", ggtheme = theme_minimal(ink = "#1f77b4"))
+
+plot_boxplot(data_cleaned[,c("readiness", "fatigue")], by = "fatigue", ggtheme = theme_minimal(ink = "#1f77b4"))
+
+plot_boxplot(data_cleaned[,c("readiness", "stress")], by = "stress", ggtheme = theme_minimal(ink = "#1f77b4"))
+
+plot_boxplot(data_cleaned[,c("readiness", "sleep_quality")], by = "sleep_quality", ggtheme = theme_minimal(ink = "#1f77b4"))
+```
+
+```{r, warning=FALSE}
+plot_boxplot(dplyr::select(data_cleaned, strain, distance, duration, monotony, acwr, readiness), by = "readiness",  ggtheme = theme_minimal(ink = "#1f77b4"))
+```
+
+```{r, warning = FALSE}
+plot_correlation(na.omit(data_cleaned), type = "continuous", title = "Correlation Matrix")
+```
+
+```{r}
+plot_density(data_cleaned, by = "readiness", ggtheme = theme_minimal())
+```
+
+```{r}
+data_cleaned$readiness_f <- factor(data_cleaned$readiness)
+
+model = clmm(
+  readiness_f ~ scale(playerload) + scale(monotony) + fatigue + (1 | player_id), 
+  data = data_cleaned)
+
+summary(model)
+```
+
+```{}
+```
+
+```{r}
+plot_density(data_cleaned, by = "readiness", ggtheme = theme_minimal())
+```
+
+```{}
+```
+
+```{r}
+ranef = ranef(model)
+```
+
+```{r, warning = FALSE}
+
+
+model_null = clmm(
+  readiness_f ~ 1 + (1 | player_id), 
+  data = data_cleaned)
+
+model_2 = clmm(
+  readiness_f ~ scale(playerload) + (1 | player_id), 
+  data = data_cleaned)
+
+model_3 = clmm(
+  readiness_f ~ scale(playerload) + scale(monotony) + (1 | player_id), 
+  data = data_cleaned)
+```
+
+```{r}
+ll_full  <- logLik(model)
+ll_null  <- logLik(model_null)
+ll_model2 = logLik(model_2)
+ll_model3 = logLik(model_3)
+
+LR <- 2 * (ll_full - ll_null)
+df_diff <- attr(ll_full, "df") - attr(ll_null, "df")
+p_value <- pchisq(LR, df = df_diff, lower.tail = FALSE)
+
+cat("Likelihood Ratio Test\n")
+cat("----------------------\n")
+cat("LogLik (full): ", round(ll_full, 3), "\n")
+cat("LogLik (null): ", round(ll_null, 3), "\n")
+cat("LR statistic : ", round(LR, 3), "\n")
+cat("df           : ", df_diff, "\n")
+cat("p-value      : ", signif(p_value, 3), "\n")
+```
+
+```{r}
+LR2 <- 2 * (ll_full - ll_model2)
+df_diff_2 <- attr(ll_full, "df") - attr(ll_model2, "df")
+p_value_2 <- pchisq(LR2, df = df_diff_2, lower.tail = FALSE)
+
+cat("Likelihood Ratio Test\n")
+cat("----------------------\n")
+cat("LogLik (full): ", round(ll_full, 3), "\n")
+cat("LogLik (model without monotony and fatigue): ", round(ll_model2, 3), "\n")
+cat("LR statistic : ", round(LR2, 3), "\n")
+cat("df           : ", df_diff_2, "\n")
+cat("p-value      : ", signif(p_value_2, 3), "\n")
+```
+
+```{r}
+LR3 <- 2 * (ll_full - ll_model3)
+df_diff_3 <- attr(ll_full, "df") - attr(ll_model3, "df")
+p_value_3 <- pchisq(LR3, df = df_diff_3, lower.tail = FALSE)
+
+cat("Likelihood Ratio Test\n")
+cat("----------------------\n")
+cat("LogLik (full): ", round(ll_full, 3), "\n")
+cat("LogLik (model without fatigue): ", round(ll_model3, 3), "\n")
+cat("LR statistic : ", round(LR3, 3), "\n")
+cat("df           : ", df_diff_3, "\n")
+cat("p-value      : ", signif(p_value_3, 3), "\n")
+```
+
+```{r}
+# estrai random effects correttamente
+re_df <- ranef(model)$player_id
+
+# diventa vettore nominato
+re <- re_df[[1]]
+player_id <- rownames(re_df)
+
+# deviazione standard del random effect (intercept)
+sd_re <- sqrt(VarCorr(model)$player_id[1,1])
+
+# CI (approssimazione normale)
+ci_lower <- re - 1.96 * sd_re
+ci_upper <- re + 1.96 * sd_re
+
+# costruisci dataframe
+df_re <- data.frame(
+  player_id = player_id,
+  effect = as.numeric(re),
+  lower = ci_lower,
+  upper = ci_upper
+)
+
+# ordina
+df_re <- df_re[order(df_re$effect), ]
+
+df_re$player_id <- factor(df_re$player_id, levels = df_re$player_id)
+```
+
+```{r}
+random_effect = ggplot(df_re, aes(x = player_id, y = effect)) +
+  geom_point(size = 2) +
+  geom_errorbar(aes(ymin = lower, ymax = upper), width = 0.2) +
+  geom_hline(yintercept = 0, linetype = "dashed", color = "red") +
+  coord_flip() +
+  labs(
+    title = "Random Effects",
+    x = "Player",
+    y = "Random Effect Estimate"
+  ) +
+  theme_minimal(base_size = 14)
+
+```
+
+```{r}
+data_cleaned$fitted <- predict(
+  model,
+  newdata = data_cleaned,
+  type = "prob",
+  allow.new.levels = TRUE
+)
+```
+
+```{r}
+library(emmeans)
+
+emtrends(model, ~ 1, var = "playerload")
+emtrends(model, ~ 1, var = "monotony")
+
+
+```
+
+```{r}
+# 1. parametri dal modello
+beta <- model$beta
+theta <- model$Theta
+sd_re <- sqrt(VarCorr(model)$player_id[1,1])
+
+# 2. costruisci la matrice come nel codice originale
+mat <- expand.grid(
+  judge = qnorm(0.95) * c(-1.5, 0, 1.5) * sd_re,
+  playerload = c(0, beta["scale(playerload)"]),
+  monotony = c(0, beta["scale(monotony)"])
+)
+
+# 3. linear predictor (equivalente a rowSums(mat))
+eta <- with(mat, judge + playerload + monotony)
+
+# 4. funzione logit inversa
+inv_logit <- function(x) 1 / (1 + exp(-x))
+
+# 5. probabilità cumulative → categorie
+cumprob <- sapply(theta, function(th) inv_logit(th - eta))
+cumprob <- cbind(0, cumprob, 1)
+
+pred.mat <- t(apply(cumprob, 1, diff))
+
+# 6. labels (adattati)
+lab <- paste(
+  "PL=", rep(c("low","high"), 2),
+  ", MON=", rep(c("low","high"), each=2)
+)
+
+# 7. plot (identico al tuo)
+par(
+  mfrow = c(2, 2),
+  mar = c(4, 4, 3, 1),   # margini più puliti
+  oma = c(0, 0, 2, 0)    # spazio titolo globale
+)
+
+cols <- c("grey40", "#1f77b4", "#d62728")  # grigio, blu, rosso
+
+for(k in c(1,4,7,10)) {
+  
+  plot(1:ncol(pred.mat), pred.mat[k,], 
+       type = "l",
+       lty = 2,
+       col = cols[1],
+       ylim = c(0,1),
+       xlab = "Readiness scale",
+       ylab = "Probability",
+       main = lab[ceiling(k/3)],
+       las = 1,
+       cex.main = 1.1,
+       cex.lab = 1,
+       bty = "l",
+       lwd = 2)
+  
+  lines(1:ncol(pred.mat), pred.mat[k+1,], 
+        lty = 1, lwd = 2, col = cols[2])
+  
+  lines(1:ncol(pred.mat), pred.mat[k+2,], 
+        lty = 3, lwd = 2, col = cols[3])
+  
+  legend("topright",
+         legend = c("avg player", "low (5%)", "high (95%)"),
+         lty = c(2,1,3),
+         col = cols,
+         lwd = 2,
+         bty = "n",
+         cex = 0.85)
+}
+
+mtext("Effect of playerload & monotony on readiness probabilities",
+      outer = TRUE, cex = 1.2)
+```
+
+```{r}
+pred <- ggpredict(
+  model,
+  terms = c("monotony[0:8]", "fatigue")
+)
+
+pred2 <- ggpredict(
+  model,
+  terms = c("playerload")
+)
+
+
+readiness_monotony_fatigue = plot(pred)
+readiness_playerload = plot(pred2)
+```
+
+```{r}
+library(patchwork)
+
+(readiness_monotony_fatigue + readiness_playerload)
+```
+
+```{r}
+plot_missing(data_cleaned) + random_effect
+```
+
+```{r}
+library(gt)
+library(broom.mixed)
+library(dplyr)
+
+tab <- tidy(model, effects = "fixed") %>%
+  
+  # ❌ rimuove i threshold (intercette cumulative)
+  filter(!grepl("\\|", term)) %>%
+  
+  mutate(
+    OR = exp(estimate),
+    exp_beta_minus_1 = OR - 1
+  ) %>%
+  
+  select(term, estimate, OR, exp_beta_minus_1, p.value)
+
+
+tab %>%
+  gt() %>%
+  fmt_number(
+    columns = c(estimate, OR, exp_beta_minus_1),
+    decimals = 2
+  ) %>%
+  fmt_percent(
+    columns = exp_beta_minus_1,
+    decimals = 1
+  ) %>%
+  cols_label(
+    term = "Variable",
+    estimate = "β",
+    OR = "Odds Ratio",
+    exp_beta_minus_1 = "Δ Odds (%)",
+    p.value = "p-value"
+  )
+```
+
+
+```{r}
+cox_model <- coxph(
+  Surv(start, stop, event) ~ readiness_28  + cluster(player_id),
+  data = surv_df
+)
+
+summary(cox_model)
+```
+
+
+```{r}
+ph_test <- cox.zph(cox_model)
+print(ph_test)
+plot(ph_test)
+```
+
+
+
+
+
+
